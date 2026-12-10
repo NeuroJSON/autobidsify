@@ -1,4 +1,18 @@
 #!/usr/bin/env python3
+# =============================================================================
+# AutoBIDSify - Automated BIDS Standardization with an LLM-First Framework
+#
+# Authors:   Yiyi Liu <liu.yiyi3 at northeastern.edu>
+#            Qianqian Fang <q.fang at neu.edu>
+# Copyright: Yiyi Liu, Qianqian Fang, 2025-2026
+# License:   MIT, see LICENSE for details
+# Website:   https://neurojson.org/Page/autobidsify
+#
+# Reference:
+#   Y. Liu and Q. Fang, "Auto-BIDSify: An LLM-First Automated Neuroimaging Data
+#   Standardization Framework," Optica Biophotonics Congress 2026, paper BW2A.1.
+#   https://doi.org/10.1364/BRAIN.2026.BW2A.1
+# =============================================================================
 """
 Command-line interface for autobidsify BIDS Pipeline.
 Supports OpenAI, Qwen (Ollama local/remote), and DashScope models.
@@ -8,6 +22,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from autobidsify import __version__
 from autobidsify.stages.ingest import ingest_data
 from autobidsify.stages.evidence import build_evidence_bundle
 from autobidsify.stages.classification import classify_files
@@ -99,6 +114,30 @@ def validate_model(model: str) -> None:
 
 
 # ============================================================================
+# Banner
+# ============================================================================
+
+BANNER_WIDTH = 78
+
+
+def banner_text() -> str:
+    """Copyright, license and citation notice printed when the CLI starts."""
+    lines = [
+        f"AutoBIDSify v{__version__} - Automated BIDS Standardization Tool",
+        "Copyright (c) 2025-2026 Yiyi Liu, Qianqian Fang",
+        "COTI Lab, Department of Bioengineering, Northeastern University",
+        "License: MIT  |  https://neurojson.org/Page/autobidsify",
+        "",
+        "If you use AutoBIDSify in your work, please cite:",
+        "Y. Liu and Q. Fang, Optica Biophotonics Congress 2026, paper BW2A.1,",
+        "https://doi.org/10.1364/BRAIN.2026.BW2A.1",
+    ]
+    rule = "=" * BANNER_WIDTH
+    body = [f"=  {line:<{BANNER_WIDTH - 6}}  =" for line in lines]
+    return "\n".join([rule] + body + [rule])
+
+
+# ============================================================================
 # Argument parser
 # ============================================================================
 
@@ -106,7 +145,7 @@ def setup_parser():
     parser = argparse.ArgumentParser(
         prog="autobidsify",
         description=(
-            "autobidsify v0.9.9.2 — Automated BIDS Standardization Tool\n"
+            f"autobidsify v{__version__} — Automated BIDS Standardization Tool\n"
             "Powered by LLM-first architecture.\n"
             "\n"
             "Supports MRI (.dcm, .nii, .nii.gz, .jnii, .bnii),\n"
@@ -115,7 +154,7 @@ def setup_parser():
             "Output complies with BIDS specification v1.10.0.\n"
             "\n"
             "Website:  https://neurojson.org/Page/autobidsify\n"
-            "Issues:   https://github.com/cotilab/autobidsify/issues"
+            "Issues:   https://github.com/NeuroJSON/autobidsify/issues"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
@@ -665,6 +704,7 @@ def run_validate(args):
 # ============================================================================
 
 def main():
+    print(banner_text(), flush=True)
     parser = setup_parser()
     args = parser.parse_args()
 

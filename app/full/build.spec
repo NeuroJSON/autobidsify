@@ -19,15 +19,16 @@ _a_datas, _a_bin, _a_hidden = collect_all("autobidsify")
 datas += _a_datas; binaries += _a_bin; hidden += _a_hidden
 
 # Scientific libs with dynamic data/submodules.
-for pkg in ["bids_validator", "bidsschematools", "snirf", "nibabel"]:
+for pkg in ["bids_validator", "bidsschematools", "nibabel"]:
     datas += collect_data_files(pkg)
-for pkg in ["scipy", "h5py", "nibabel", "snirf", "bjdata",
+for pkg in ["scipy", "h5py", "nibabel", "bjdata",
             "bids_validator", "bidsschematools", "yaml", "numpy",
             "openai", "requests"]:
     hidden += collect_submodules(pkg)
 
 excludes = [
     "matplotlib", "pytest", "_pytest",
+    "snirf",   # GPL-3.0 and optional: never bundle it
     "PyQt5", "PyQt6", "PySide2", "PySide6", "qtpy",
     "webview", "pywebview", "clr", "pythonnet", "clr_loader",
     "IPython", "jupyter", "notebook", "pandas", "PIL", "Pillow",

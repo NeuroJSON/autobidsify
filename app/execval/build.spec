@@ -36,14 +36,15 @@ hidden += [
 ]
 
 # Scientific libs with dynamic data/submodules (needed by the execute path).
-for pkg in ["bids_validator", "bidsschematools", "snirf", "nibabel"]:
+for pkg in ["bids_validator", "bidsschematools", "nibabel"]:
     datas += collect_data_files(pkg)
-for pkg in ["scipy", "h5py", "nibabel", "snirf", "bjdata",
+for pkg in ["scipy", "h5py", "nibabel", "bjdata",
             "bids_validator", "bidsschematools", "yaml", "numpy"]:
     hidden += collect_submodules(pkg)
 
 excludes = [
     "matplotlib", "pytest", "_pytest",
+    "snirf",   # GPL-3.0 and optional: never bundle it
     "PyQt5", "PyQt6", "PySide2", "PySide6", "qtpy",
     "webview", "pywebview", "clr", "pythonnet", "clr_loader",
     "IPython", "jupyter", "notebook", "pandas", "PIL", "Pillow",

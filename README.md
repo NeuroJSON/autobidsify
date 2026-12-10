@@ -80,6 +80,10 @@ pip install dcm2niix
 # MRI anatomical defacing — required only when using --deface
 # Also requires FSL: https://fsl.fmrib.ox.ac.uk/fsl/fslwiki/FslInstallation
 pip install pydeface
+
+# Full SNIRF specification validation for converted fNIRS files (GPL-3.0).
+# Without it, AutoBIDSify checks the required SNIRF structure with h5py.
+pip install "autobidsify[snirf]"
 ```
 
 De-identification by modality:
@@ -476,7 +480,7 @@ AutoBIDSify builds on the following open-source tools and community standards. W
 | [dcm2niix](https://github.com/rordenlab/dcm2niix) | DICOM to NIfTI conversion |
 | [pydicom](https://github.com/pydicom/pydicom) | Reading DICOM headers |
 | [NiBabel](https://nipy.org/nibabel) | Reading and writing NIfTI files |
-| [pysnirf2](https://github.com/BUNPC/pysnirf2) | Reading SNIRF fNIRS files |
+| [pysnirf2](https://github.com/BUNPC/pysnirf2) | Optional full SNIRF validation (`autobidsify[snirf]`) |
 | [pydeface](https://github.com/poldracklab/pydeface) and [FSL](https://fsl.fmrib.ox.ac.uk/fsl/docs/) | Optional MRI defacing (`--deface`) |
 
 ### Citing the tools AutoBIDSify uses

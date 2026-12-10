@@ -59,7 +59,6 @@ dependencies = [
     "dcm2niix>=1.0.20220720",
     "bids-validator>=1.14.0",
     "ollama>=0.6.0",
-    "snirf",
 ]
 
 [project.optional-dependencies]
@@ -86,8 +85,13 @@ qwen = [
 jnifti = [
     "bjdata>=0.4.0",
 ]
+# Full SNIRF specification validation. Optional because snirf (pysnirf2) is
+# GPL-3.0; without it, AutoBIDSify checks SNIRF structure with h5py.
+snirf = [
+    "snirf",
+]
 all = [
-    "autobidsify[dev,docs,dotenv,qwen,jnifti]",
+    "autobidsify[dev,docs,dotenv,qwen,jnifti,snirf]",
 ]
 
 [project.urls]

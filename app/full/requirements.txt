@@ -14,7 +14,6 @@ numpy
 scipy
 h5py
 nibabel
-snirf
 bjdata
 bids-validator
 dcm2niix

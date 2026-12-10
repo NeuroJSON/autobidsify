@@ -38,6 +38,7 @@ auto_bidsify/
 
 # Project specific - Data directories
 datasets/
+test_outputs/
 outputs/
 outputs_new/
 

@@ -18,7 +18,6 @@ numpy
 scipy
 h5py
 nibabel
-snirf
 bjdata            # JNIfTI (.jnii/.bnii) support
 bids-validator    # Tier-1 validation
 dcm2niix          # provides the dcm2niix binary on PATH (DICOM -> NIfTI)

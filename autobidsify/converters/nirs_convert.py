@@ -246,14 +246,15 @@ def write_snirf_from_normalized(
 
 def validate_snirf_file(snirf_path: Path) -> bool:
     """
-    Validate SNIRF file using the official snirf Python package first,
-    then fall back to manual HDF5 structure checks if not installed.
+    Validate a SNIRF file.
 
     Priority:
-    1. pip install snirf  — official SNIRF spec validation
-    2. Manual HDF5 checks — basic structure check (fallback)
+    1. The snirf package (pysnirf2), if installed: full specification check.
+       It is optional (pip install autobidsify[snirf]) because it is GPL-3.0.
+    2. check_snirf_structure(): the required structure of SNIRF v1.1, checked
+       with h5py.
     """
-    # ── Priority 1: official snirf package ───────────────────────────
+    # ── Priority 1: optional snirf package ───────────────────────────
     try:
         from snirf import Snirf
         try:
@@ -287,44 +288,214 @@ def validate_snirf_file(snirf_path: Path) -> bool:
                         warn(f"    - {iss}")
                     return False
         except Exception as e:
-            warn(f"  snirf pkg validation error: {e} — falling back to manual check")
-            # Fall through to manual HDF5 check below
+            warn(f"  snirf pkg validation error: {e} — falling back to structure check")
+            # Fall through to the h5py structure check below
 
     except ImportError:
-        pass  # snirf package not installed — use manual check
+        pass  # snirf package not installed — use the structure check
 
-    # ── Priority 2: manual HDF5 structure check (fallback) ───────────
-    try:
-        with h5py.File(snirf_path, 'r') as f:
-            if "nirs" not in f:
-                warn(f"SNIRF invalid: missing /nirs group")
-                return False
-            nirs = f["nirs"]
-            if "data1" not in nirs:
-                warn(f"SNIRF invalid: missing /nirs/data1")
-                return False
-            data1 = nirs["data1"]
-            if "dataTimeSeries" not in data1:
-                warn(f"SNIRF invalid: missing dataTimeSeries")
-                return False
-            if "time" not in data1:
-                warn(f"SNIRF invalid: missing time vector")
-                return False
-            data_shape = data1["dataTimeSeries"].shape
-            time_shape = data1["time"].shape
-            if data_shape[0] != time_shape[0]:
-                warn(f"SNIRF invalid: dimension mismatch "
-                     f"dataTimeSeries={data_shape}, time={time_shape}")
-                return False
-            if not any(k.startswith("measurementList") for k in data1.keys()):
-                warn(f"SNIRF invalid: missing measurementList entries")
-                return False
-            info(f"  ✓ SNIRF valid (manual check): {snirf_path.name}")
-            info(f"    Shape: {data_shape[0]} samples × {data_shape[1]} channels")
-            return True
-    except Exception as e:
-        warn(f"SNIRF validation error: {e}")
+    # ── Priority 2: h5py structure check ─────────────────────────────
+    problems = check_snirf_structure(snirf_path)
+    if problems:
+        warn(f"  ✗ SNIRF invalid: {snirf_path.name}")
+        for problem in problems[:20]:
+            warn(f"    - {problem}")
+        if len(problems) > 20:
+            warn(f"    ... and {len(problems) - 20} more")
         return False
+    info(f"  ✓ SNIRF valid (structure check): {snirf_path.name}")
+    return True
+
+
+# Required fields from the SNIRF v1.1 specification
+# (https://github.com/fNIRS/snirf, public domain).
+_SNIRF_REQUIRED_META = ("SubjectID", "MeasurementDate", "MeasurementTime",
+                        "LengthUnit", "TimeUnit", "FrequencyUnit")
+_SNIRF_REQUIRED_MEASUREMENT = ("sourceIndex", "detectorIndex", "wavelengthIndex",
+                               "dataType", "dataTypeIndex")
+# measurementList fields the spec defines as single values (<i>, <f> or "s").
+_SNIRF_SCALAR_MEASUREMENT = _SNIRF_REQUIRED_MEASUREMENT + (
+    "moduleIndex", "sourceModuleIndex", "detectorModuleIndex", "wavelengthActual",
+    "wavelengthEmissionActual", "sourcePower", "detectorGain", "dataTypeLabel", "dataUnit")
+_SNIRF_PROCESSED_DATATYPE = 99999  # requires dataTypeLabel
+_SNIRF_NDIM_NAMES = {0: "a single value", 1: "1-D", 2: "2-D"}
+
+
+def _snirf_check_ndim(group: h5py.Group, field: str, ndim: int, path: str) -> List[str]:
+    """Problem if group/field exists but does not have the given number of dimensions."""
+    item = group.get(field)
+    if isinstance(item, h5py.Dataset) and item.ndim != ndim:
+        return [f"{path}/{field} must be {_SNIRF_NDIM_NAMES[ndim]}, got shape {item.shape}"]
+    return []
+
+
+def _snirf_indexed(group: h5py.Group, prefix: str) -> List[str]:
+    """Names of indexed children: <prefix>, <prefix>1, <prefix>2, ... in order."""
+    pattern = re.compile(rf"^{prefix}(\d*)$")
+    names = [k for k in group.keys() if pattern.match(k)]
+    return sorted(names, key=lambda k: int(pattern.match(k).group(1) or 0))
+
+
+def _snirf_scalar(dataset: h5py.Dataset) -> Optional[float]:
+    try:
+        values = np.asarray(dataset[()]).ravel()
+        return float(values[0]) if values.size else None
+    except (TypeError, ValueError):
+        return None
+
+
+def check_snirf_structure(snirf_path: Path) -> List[str]:
+    """
+    Check a SNIRF file against the required structure of SNIRF v1.1, with
+    h5py only. Returns a list of problems; an empty list means it passed.
+
+    Checks:
+    - /formatVersion and at least one /nirs group;
+    - per /nirs group: metaDataTags with its six required tags; probe with
+      wavelengths and optode positions (sourcePos2D + detectorPos2D, or
+      sourcePos3D + detectorPos3D); at least one data group; name/data in
+      each stim group; name/dataTimeSeries/time in each aux group;
+    - per data group: a 2-D floating-point dataTimeSeries (time x channels);
+      a 1-D time vector with one value per time point, or two values
+      (start, spacing); one measurementList per data column, each with the
+      required fields; every *Index field starting at 1; dataTypeLabel when
+      dataType is 99999 (processed);
+    - the dimensions the spec gives each field: single values (formatVersion,
+      metaDataTags, measurementList fields, names) must not be arrays, and
+      1-D/2-D arrays must have that many dimensions.
+    """
+    try:
+        f = h5py.File(snirf_path, "r")
+    except Exception as e:
+        return [f"cannot open as HDF5: {e}"]
+
+    problems: List[str] = []
+    with f:
+        if "formatVersion" not in f:
+            problems.append("missing /formatVersion")
+        problems += _snirf_check_ndim(f, "formatVersion", 0, "")
+        nirs_names = _snirf_indexed(f, "nirs")
+        if not nirs_names:
+            problems.append("missing /nirs group")
+        for name in nirs_names:
+            if isinstance(f[name], h5py.Group):
+                problems += _check_snirf_nirs_group(f[name], f"/{name}")
+            else:
+                problems.append(f"/{name} is not a group")
+    return problems
+
+
+def _check_snirf_nirs_group(nirs: h5py.Group, path: str) -> List[str]:
+    problems: List[str] = []
+
+    meta = nirs.get("metaDataTags")
+    if not isinstance(meta, h5py.Group):
+        problems.append(f"missing {path}/metaDataTags")
+    else:
+        problems += [f"missing {path}/metaDataTags/{tag}"
+                     for tag in _SNIRF_REQUIRED_META if tag not in meta]
+        for tag in _SNIRF_REQUIRED_META:
+            problems += _snirf_check_ndim(meta, tag, 0, f"{path}/metaDataTags")
+
+    probe = nirs.get("probe")
+    if not isinstance(probe, h5py.Group):
+        problems.append(f"missing {path}/probe")
+    else:
+        if "wavelengths" not in probe:
+            problems.append(f"missing {path}/probe/wavelengths")
+        has_2d = "sourcePos2D" in probe and "detectorPos2D" in probe
+        has_3d = "sourcePos3D" in probe and "detectorPos3D" in probe
+        if not (has_2d or has_3d):
+            problems.append(f"{path}/probe needs sourcePos2D and detectorPos2D, "
+                            f"or sourcePos3D and detectorPos3D")
+        problems += _snirf_check_ndim(probe, "wavelengths", 1, f"{path}/probe")
+        for field in ("sourcePos2D", "detectorPos2D", "sourcePos3D", "detectorPos3D"):
+            problems += _snirf_check_ndim(probe, field, 2, f"{path}/probe")
+
+    data_names = [n for n in _snirf_indexed(nirs, "data") if isinstance(nirs[n], h5py.Group)]
+    if not data_names:
+        problems.append(f"missing {path}/data1")
+    for name in data_names:
+        problems += _check_snirf_data_group(nirs[name], f"{path}/{name}")
+
+    for name in _snirf_indexed(nirs, "stim"):
+        stim, stim_path = nirs[name], f"{path}/{name}"
+        problems += [f"missing {stim_path}/{field}"
+                     for field in ("name", "data") if field not in stim]
+        problems += _snirf_check_ndim(stim, "name", 0, stim_path)
+        problems += _snirf_check_ndim(stim, "data", 2, stim_path)
+    for name in _snirf_indexed(nirs, "aux"):
+        aux, aux_path = nirs[name], f"{path}/{name}"
+        problems += [f"missing {aux_path}/{field}"
+                     for field in ("name", "dataTimeSeries", "time") if field not in aux]
+        problems += _snirf_check_ndim(aux, "name", 0, aux_path)
+        problems += _snirf_check_ndim(aux, "dataTimeSeries", 2, aux_path)
+        problems += _snirf_check_ndim(aux, "time", 1, aux_path)
+    return problems
+
+
+def _check_snirf_data_group(data: h5py.Group, path: str) -> List[str]:
+    problems: List[str] = []
+    n_time = n_channels = None
+
+    series = data.get("dataTimeSeries")
+    if not isinstance(series, h5py.Dataset):
+        problems.append(f"missing {path}/dataTimeSeries")
+    else:
+        if series.ndim == 2:
+            n_time, n_channels = series.shape
+        else:
+            problems.append(f"{path}/dataTimeSeries must be 2-D (time points x channels), "
+                            f"got shape {series.shape}")
+        if series.dtype.kind != "f":
+            problems.append(f"{path}/dataTimeSeries must be floating point, got {series.dtype}")
+
+    time = data.get("time")
+    if not isinstance(time, h5py.Dataset):
+        problems.append(f"missing {path}/time")
+    elif time.ndim != 1:
+        problems.append(f"{path}/time must be 1-D, got shape {time.shape}")
+    elif n_time is not None and time.shape[0] not in (n_time, 2):
+        problems.append(f"{path}/time has {time.shape[0]} values; expected {n_time} "
+                        f"(one per time point) or 2 (start time, spacing)")
+
+    # SNIRF v1.2 may store all channels in one measurementLists group of arrays.
+    measurement_names = _snirf_indexed(data, "measurementList")
+    if not measurement_names and isinstance(data.get("measurementLists"), h5py.Group):
+        lists = data["measurementLists"]
+        problems += [f"missing {path}/measurementLists/{field}"
+                     for field in _SNIRF_REQUIRED_MEASUREMENT if field not in lists]
+        if n_channels is not None and "sourceIndex" in lists \
+                and lists["sourceIndex"].shape[:1] != (n_channels,):
+            problems.append(f"{path}/measurementLists/sourceIndex has shape "
+                            f"{lists['sourceIndex'].shape}; expected {n_channels} entries")
+        return problems
+
+    if not measurement_names:
+        problems.append(f"missing {path}/measurementList1")
+    elif n_channels is not None and len(measurement_names) != n_channels:
+        problems.append(f"{path} has {len(measurement_names)} measurementList entries "
+                        f"but dataTimeSeries has {n_channels} columns")
+
+    for name in measurement_names:
+        entry = data[name]
+        if not isinstance(entry, h5py.Group):
+            problems.append(f"{path}/{name} is not a group")
+            continue
+        problems += [f"missing {path}/{name}/{field}"
+                     for field in _SNIRF_REQUIRED_MEASUREMENT if field not in entry]
+        for field in _SNIRF_SCALAR_MEASUREMENT:
+            problems += _snirf_check_ndim(entry, field, 0, f"{path}/{name}")
+        for field in entry:
+            if field.endswith("Index") and isinstance(entry[field], h5py.Dataset):
+                value = _snirf_scalar(entry[field])
+                if value is not None and value < 1:
+                    problems.append(f"{path}/{name}/{field} is {value:g}; indices start at 1")
+        if "dataType" in entry and "dataTypeLabel" not in entry \
+                and _snirf_scalar(entry["dataType"]) == _SNIRF_PROCESSED_DATATYPE:
+            problems.append(f"missing {path}/{name}/dataTypeLabel "
+                            f"(required when dataType is {_SNIRF_PROCESSED_DATATYPE})")
+    return problems
 
 
 # ============================================================================

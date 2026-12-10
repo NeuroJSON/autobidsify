@@ -14,7 +14,7 @@ AutoBIDSify helps convert raw neuroimaging datasets into BIDS-compatible structu
 >
 > Y. Liu and Q. Fang, "Auto-BIDSify: An LLM-First Automated Neuroimaging Data Standardization Framework," in *Optica Biophotonics Congress 2026*, Technical Digest Series (Optica Publishing Group, 2026), paper BW2A.1. https://doi.org/10.1364/BRAIN.2026.BW2A.1
 >
-> If you build a tool or pipeline on top of AutoBIDSify, please also mention AutoBIDSify, with links to [this repository](https://github.com/NeuroJSON/autobidsify) and [the paper](https://doi.org/10.1364/BRAIN.2026.BW2A.1), in its documentation.
+> **If you build a tool or pipeline on top of AutoBIDSify, please also mention AutoBIDSify, with links to [this repository](https://github.com/NeuroJSON/autobidsify) and [the paper](https://doi.org/10.1364/BRAIN.2026.BW2A.1), in its documentation.**
 
 <details>
 <summary>BibTeX</summary>

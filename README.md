@@ -9,7 +9,31 @@ Automated Brain Imaging Data Structure (BIDS) standardization tool powered by an
 
 AutoBIDSify helps convert raw neuroimaging datasets into BIDS-compatible structures. It is designed for real-world datasets with inconsistent folder layouts, incomplete metadata, heterogeneous naming conventions, and mixed modalities. A [graphical desktop application](#desktop-application) is also available for users who prefer not to use the command line.
 
-> 📄 If you use AutoBIDSify in your work, please cite our paper. If you build a tool or pipeline on top of AutoBIDSify, please also mention AutoBIDSify, with links to this repository and the paper, in its documentation. See [Citation](#citation).
+> [!NOTE]
+> **If you use AutoBIDSify in your work, please cite our paper:**
+>
+> Y. Liu and Q. Fang, "Auto-BIDSify: An LLM-First Automated Neuroimaging Data Standardization Framework," in *Optica Biophotonics Congress 2026*, Technical Digest Series (Optica Publishing Group, 2026), paper BW2A.1. https://doi.org/10.1364/BRAIN.2026.BW2A.1
+>
+> If you build a tool or pipeline on top of AutoBIDSify, please also mention AutoBIDSify, with links to [this repository](https://github.com/NeuroJSON/autobidsify) and [the paper](https://doi.org/10.1364/BRAIN.2026.BW2A.1), in its documentation.
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@inproceedings{liu2026autobidsify,
+  author    = {Liu, Yiyi and Fang, Qianqian},
+  title     = {{Auto-BIDSify}: An {LLM}-First Automated Neuroimaging Data Standardization Framework},
+  booktitle = {Optica Biophotonics Congress 2026},
+  series    = {Technical Digest Series},
+  publisher = {Optica Publishing Group},
+  pages     = {BW2A.1},
+  year      = {2026},
+  doi       = {10.1364/BRAIN.2026.BW2A.1},
+  url       = {https://doi.org/10.1364/BRAIN.2026.BW2A.1}
+}
+```
+
+</details>
 
 ## Key Features
 
@@ -87,28 +111,6 @@ ollama serve
 # Optional: use a remote Ollama endpoint
 export OLLAMA_BASE_URL=http://your-server.com:xxxx
 ```
-
-## Citation
-
-If you use AutoBIDSify in your work, please cite our paper:
-
-> Y. Liu and Q. Fang, "Auto-BIDSify: An LLM-First Automated Neuroimaging Data Standardization Framework," in *Optica Biophotonics Congress 2026*, Technical Digest Series (Optica Publishing Group, 2026), paper BW2A.1. https://doi.org/10.1364/BRAIN.2026.BW2A.1
-
-```bibtex
-@inproceedings{liu2026autobidsify,
-  author    = {Liu, Yiyi and Fang, Qianqian},
-  title     = {{Auto-BIDSify}: An {LLM}-First Automated Neuroimaging Data Standardization Framework},
-  booktitle = {Optica Biophotonics Congress 2026},
-  series    = {Technical Digest Series},
-  publisher = {Optica Publishing Group},
-  pages     = {BW2A.1},
-  year      = {2026},
-  doi       = {10.1364/BRAIN.2026.BW2A.1},
-  url       = {https://doi.org/10.1364/BRAIN.2026.BW2A.1}
-}
-```
-
-If you build a tool or pipeline on top of AutoBIDSify, please also mention AutoBIDSify in its documentation, with links to this repository (https://github.com/NeuroJSON/autobidsify) and the paper (https://doi.org/10.1364/BRAIN.2026.BW2A.1).
 
 ## Quick Start
 

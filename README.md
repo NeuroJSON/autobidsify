@@ -465,6 +465,35 @@ Please do not share identifiable or sensitive data. If you are unsure whether a 
 
 Please test AutoBIDSify and report issues at: https://github.com/NeuroJSON/autobidsify/issues
 
+## Acknowledgements
+
+AutoBIDSify builds on the following open-source tools and community standards. We thank their developers and maintainers.
+
+| Tool | Role in AutoBIDSify |
+|---|---|
+| [BIDS](https://bids.neuroimaging.io) | Target data standard |
+| [BIDS Validator](https://github.com/bids-standard/bids-validator) | Validation of the generated dataset |
+| [dcm2niix](https://github.com/rordenlab/dcm2niix) | DICOM to NIfTI conversion |
+| [pydicom](https://github.com/pydicom/pydicom) | Reading DICOM headers |
+| [NiBabel](https://nipy.org/nibabel) | Reading and writing NIfTI files |
+| [pysnirf2](https://github.com/BUNPC/pysnirf2) | Reading SNIRF fNIRS files |
+| [pydeface](https://github.com/poldracklab/pydeface) and [FSL](https://fsl.fmrib.ox.ac.uk/fsl/docs/) | Optional MRI defacing (`--deface`) |
+
+### Citing the tools AutoBIDSify uses
+
+AutoBIDSify runs these tools on your data. If you publish work that uses a dataset converted with AutoBIDSify, please also cite them as their authors recommend:
+
+- **BIDS**: cite the original BIDS paper, plus the paper for each data type in your dataset.
+  - Gorgolewski KJ, et al. (2016). The brain imaging data structure, a format for organizing and describing outputs of neuroimaging experiments. *Scientific Data*, 3, 160044. https://doi.org/10.1038/sdata.2016.44
+  - EEG: Pernet CR, et al. (2019). EEG-BIDS, an extension to the brain imaging data structure for electroencephalography. *Scientific Data*, 6, 103. https://doi.org/10.1038/s41597-019-0104-8
+  - fNIRS: Luke R, et al. (2025). NIRS-BIDS: Brain Imaging Data Structure Extended to Near-Infrared Spectroscopy. *Scientific Data*, 12, 159. https://doi.org/10.1038/s41597-024-04136-9
+- **dcm2niix**, if your data included DICOM files: Li X, Morgan PS, Ashburner J, Smith J, Rorden C (2016). The first step for neuroimaging data analysis: DICOM to NIfTI conversion. *J Neurosci Methods*, 264, 47–56. https://doi.org/10.1016/j.jneumeth.2016.03.001
+- **FSL**, if you used `--deface`: cite one or more of the [FSL overview papers](https://fsl.fmrib.ox.ac.uk/fsl/docs/), for example Jenkinson M, Beckmann CF, Behrens TE, Woolrich MW, Smith SM (2012). FSL. *NeuroImage*, 62, 782–790. https://doi.org/10.1016/j.neuroimage.2011.09.015. Note that FSL is free for non-commercial use only.
+
+To cite specific software versions, these projects publish Zenodo DOIs: BIDS Validator ([10.5281/zenodo.3688707](https://doi.org/10.5281/zenodo.3688707)), NiBabel ([10.5281/zenodo.591597](https://doi.org/10.5281/zenodo.591597)) and pysnirf2 ([10.5281/zenodo.6784209](https://doi.org/10.5281/zenodo.6784209)).
+
 ## License
 
-This project is released under the MIT License.
+AutoBIDSify is released under the [MIT License](https://github.com/NeuroJSON/autobidsify/blob/main/LICENSE). Copyright (c) 2025-2026 Yiyi Liu, Qianqian Fang.
+
+The desktop applications also bundle third-party open-source components, such as Python, NumPy, SciPy, h5py and nibabel. Their licenses are included in `THIRD_PARTY_LICENSES.txt` in each release download.

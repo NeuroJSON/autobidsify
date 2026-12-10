@@ -64,6 +64,12 @@ jobs:
       - name: Build with PyInstaller
         run: pyinstaller build.spec
 
+      # The bundle redistributes Python and third-party packages; their
+      # licenses require their notices to ship with it.
+      - name: Add license notices to the bundle
+        shell: bash
+        run: python ../collect_licenses.py dist/AutoBIDSify
+
       - name: Archive (zip, Windows/macOS)
         if: matrix.archive == 'zip'
         shell: bash

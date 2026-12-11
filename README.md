@@ -480,6 +480,9 @@ AutoBIDSify builds on the following open-source tools and community standards. W
 | [dcm2niix](https://github.com/rordenlab/dcm2niix) | DICOM to NIfTI conversion |
 | [pydicom](https://github.com/pydicom/pydicom) | Reading DICOM headers |
 | [NiBabel](https://nipy.org/nibabel) | Reading and writing NIfTI files |
+| [JNIfTI](https://github.com/NeuroJSON/jnifti) and [JData](https://github.com/NeuroJSON/jdata) (NeuroJSON) | Specifications for JNIfTI (`.jnii`, `.bnii`) input |
+| [jnifty](https://github.com/NeuroJSON/jnifty) (NeuroJSON) | Reference for the JNIfTI to NIfTI converter, translated from its `jnii2nii.m` |
+| [bjdata](https://github.com/NeuroJSON/pybj) (NeuroJSON) | Optional reading of binary JNIfTI (`.bnii`) files (`autobidsify[jnifti]`) |
 | [pysnirf2](https://github.com/BUNPC/pysnirf2) | Optional full SNIRF validation (`autobidsify[snirf]`) |
 | [pydeface](https://github.com/poldracklab/pydeface) and [FSL](https://fsl.fmrib.ox.ac.uk/fsl/docs/) | Optional MRI defacing (`--deface`) |
 

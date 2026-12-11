@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "If you use AutoBIDSify in your work, please cite our paper (preferred-citation below)."
+type: software
+title: "AutoBIDSify"
+abstract: >-
+  AutoBIDSify converts neuroimaging datasets (MRI, fNIRS, EEG) into the
+  Brain Imaging Data Structure (BIDS) using an LLM-first framework.
+authors:
+  - family-names: Liu
+    given-names: Yiyi
+    affiliation: "Department of Bioengineering, Northeastern University"
+  - family-names: Fang
+    given-names: Qianqian
+    affiliation: "Department of Bioengineering, Northeastern University"
+version: "0.9.9.3"
+date-released: "2026-12-10"
+license: MIT
+repository-code: "https://github.com/NeuroJSON/autobidsify"
+url: "https://neurojson.org/Page/autobidsify"
+keywords:
+  - BIDS
+  - neuroimaging
+  - data standardization
+  - large language models
+  - MRI
+  - fNIRS
+  - EEG
+preferred-citation:
+  type: conference-paper
+  authors:
+    - family-names: Liu
+      given-names: Yiyi
+    - family-names: Fang
+      given-names: Qianqian
+  title: "Auto-BIDSify: An LLM-First Automated Neuroimaging Data Standardization Framework"
+  collection-title: "Optica Biophotonics Congress 2026"
+  collection-type: proceedings
+  publisher:
+    name: "Optica Publishing Group"
+  start: "BW2A.1"
+  year: 2026
+  doi: "10.1364/BRAIN.2026.BW2A.1"
+  url: "https://doi.org/10.1364/BRAIN.2026.BW2A.1"

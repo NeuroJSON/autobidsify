@@ -12,4 +12,4 @@
 #   Standardization Framework," Optica Biophotonics Congress 2026, paper BW2A.1.
 #   https://doi.org/10.1364/BRAIN.2026.BW2A.1
 # =============================================================================
-__version__ = "0.9.9.2"
+__version__ = "0.9.9.3"

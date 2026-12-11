@@ -99,6 +99,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: release_files
+          # Only the app archives: when run_test.yml calls this workflow, the run
+          # also holds one coverage-py3.x artifact per test job, all with the same
+          # file name (coverage.xml), which made the latest-full update fail.
+          pattern: AutoBIDSify-Full-*
 
       - name: Determine archive tag and name
         id: meta

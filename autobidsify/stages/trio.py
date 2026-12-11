@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 import json
 import re
+from autobidsify import __version__
 from autobidsify.utils import write_json, write_text, read_text, read_json, warn, info, fatal, debug
 from autobidsify.constants import (
     TRIO_README, TRIO_PARTICIPANTS, TRIO_DATASET_DESC,
@@ -296,6 +297,31 @@ def _fix_field_types(dd: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
 # dataset_description.json
 # ============================================================================
 
+def autobidsify_generated_by() -> Dict[str, str]:
+    """The GeneratedBy entry that records AutoBIDSify as the dataset's converter."""
+    return {
+        "Name": "AutoBIDSify",
+        "Version": __version__,
+        "Description": "Automated BIDS standardization with an LLM-first framework",
+        "CodeURL": "https://github.com/NeuroJSON/autobidsify",
+    }
+
+
+def _merge_generated_by(existing: Any) -> List[Dict[str, Any]]:
+    """
+    GeneratedBy for dataset_description.json (RECOMMENDED by BIDS for raw data):
+    the entries already present, without any earlier AutoBIDSify entry or
+    malformed items (BIDS requires each entry to be an object with a Name),
+    followed by an entry for this AutoBIDSify version.
+    """
+    if isinstance(existing, dict):
+        existing = [existing]
+    kept = [entry for entry in (existing if isinstance(existing, list) else [])
+            if isinstance(entry, dict) and entry.get("Name")
+            and str(entry["Name"]).strip().lower() != "autobidsify"]
+    return kept + [autobidsify_generated_by()]
+
+
 def generate_dataset_description(model: str, bundle: Dict[str, Any], out_dir: Path,
                                   anonymize: bool = False) -> Dict[str, Any]:
     """
@@ -441,6 +467,9 @@ def generate_dataset_description(model: str, bundle: Dict[str, Any], out_dir: Pa
 
     if base.get("License") == "Non-Standard" and base.get("DataLicense"):
         final_dd["DataLicense"] = base["DataLicense"]
+
+    # Provenance: always record this AutoBIDSify version in GeneratedBy.
+    final_dd["GeneratedBy"] = _merge_generated_by(final_dd.get("GeneratedBy"))
 
     # ── Step 6: Validate ──────────────────────────────────────────────
     if not final_dd.get("Name"):

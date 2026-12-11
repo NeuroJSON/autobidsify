@@ -27,6 +27,29 @@ from pathlib import Path
 from autobidsify.stages.ingest import ingest_data
 
 
+@pytest.fixture(autouse=True)
+def isolated_cwd(tmp_path_factory, monkeypatch):
+    """
+    ingest_data writes .autobidsify_session into the current directory.
+    Run every test from its own empty folder so the suite never leaves that
+    file in the repository (or wherever pytest was started).
+    """
+    cwd = tmp_path_factory.mktemp("cwd")
+    monkeypatch.chdir(cwd)
+    return cwd
+
+
+class TestSessionFile:
+
+    def test_session_file_points_to_output_dir(self, tmp_path, isolated_cwd):
+        data_dir = tmp_path / "data"
+        data_dir.mkdir()
+        out_dir = tmp_path / "output"
+        ingest_data(data_dir, out_dir)
+        session = isolated_cwd / ".autobidsify_session"
+        assert session.read_text(encoding="utf-8") == str(out_dir)
+
+
 # ============================================================================
 # Directory input — no-copy optimization
 # ============================================================================

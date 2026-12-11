@@ -16,7 +16,9 @@
 # Unit tests for autobidsify/stages/trio.py
 # Tests cover ONLY pure-Python functions — no LLM calls.
 # Functions: normalize_license_locally, _parse_llm_json_response,
-#            _validate_dataset_description, _fix_field_types, check_trio_status.
+#            _validate_dataset_description, _fix_field_types, check_trio_status,
+#            autobidsify_generated_by, _merge_generated_by, and
+#            generate_dataset_description with the LLM call stubbed out.
 
 import json
 import pytest
@@ -28,7 +30,11 @@ from autobidsify.stages.trio import (
     _parse_llm_json_response,
     _validate_dataset_description,
     _fix_field_types,
+    autobidsify_generated_by,
+    _merge_generated_by,
+    generate_dataset_description,
 )
+from autobidsify import __version__
 from autobidsify.constants import LICENSE_WHITELIST
 
 
@@ -356,3 +362,75 @@ class TestCheckTrioStatus:
         status = check_trio_status(tmp_path)
         assert status["dataset_description"]["exists"] is True
         assert status["dataset_description"]["data"] is None
+
+
+# ============================================================================
+# GeneratedBy
+# ============================================================================
+
+class TestGeneratedBy:
+
+    def test_entry_records_current_version(self):
+        entry = autobidsify_generated_by()
+        assert entry["Name"] == "AutoBIDSify"
+        assert entry["Version"] == __version__
+        assert entry["CodeURL"] == "https://github.com/NeuroJSON/autobidsify"
+
+    @pytest.mark.parametrize("existing", [None, "", "dcm2niix", 42, [], {}])
+    def test_missing_or_malformed_gives_only_autobidsify(self, existing):
+        assert _merge_generated_by(existing) == [autobidsify_generated_by()]
+
+    def test_keeps_other_tools_and_appends_autobidsify(self):
+        other = {"Name": "dcm2niix", "Version": "v1.0.20240202"}
+        merged = _merge_generated_by([other])
+        assert merged == [other, autobidsify_generated_by()]
+
+    def test_single_dict_is_wrapped_in_list(self):
+        other = {"Name": "Manual", "Description": "Curated by hand"}
+        assert _merge_generated_by(other) == [other, autobidsify_generated_by()]
+
+    def test_replaces_older_autobidsify_entry(self):
+        old = {"Name": "autobidsify ", "Version": "0.0.1"}
+        other = {"Name": "dcm2niix"}
+        merged = _merge_generated_by([old, other])
+        assert merged == [other, autobidsify_generated_by()]
+
+    def test_drops_entries_without_name(self):
+        merged = _merge_generated_by([{"Version": "1.0"}, "text", {"Name": ""}])
+        assert merged == [autobidsify_generated_by()]
+
+    def test_input_is_not_modified(self):
+        existing = [{"Name": "dcm2niix"}, {"Name": "AutoBIDSify", "Version": "0.0.1"}]
+        snapshot = json.loads(json.dumps(existing))
+        _merge_generated_by(existing)
+        assert existing == snapshot
+
+
+class TestDatasetDescriptionGeneratedBy:
+    """generate_dataset_description writes GeneratedBy (LLM call stubbed)."""
+
+    LLM_REPLY = json.dumps({
+        "dataset_description": {"Name": "Stub Dataset"},
+        "raw_license": "CC0",
+    })
+
+    @pytest.fixture(autouse=True)
+    def stub_llm(self, monkeypatch):
+        monkeypatch.setattr("autobidsify.stages.trio.llm_trio_dataset_description",
+                            lambda model, payload, anonymize=False: self.LLM_REPLY)
+
+    def test_new_file_records_autobidsify(self, tmp_path):
+        generate_dataset_description("stub-model", {}, tmp_path)
+        dd = json.loads((tmp_path / "dataset_description.json").read_text())
+        assert dd["Name"] == "Stub Dataset"
+        assert dd["GeneratedBy"] == [autobidsify_generated_by()]
+
+    def test_existing_entries_kept_and_old_autobidsify_replaced(self, tmp_path):
+        (tmp_path / "dataset_description.json").write_text(json.dumps({
+            "Name": "Stub Dataset", "BIDSVersion": "1.10.0", "License": "CC0",
+            "GeneratedBy": [{"Name": "dcm2niix"},
+                            {"Name": "AutoBIDSify", "Version": "0.0.1"}],
+        }))
+        generate_dataset_description("stub-model", {}, tmp_path)
+        dd = json.loads((tmp_path / "dataset_description.json").read_text())
+        assert dd["GeneratedBy"] == [{"Name": "dcm2niix"}, autobidsify_generated_by()]
